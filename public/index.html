@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Éclair — quiz en direct</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="dark">
+  <main class="hero">
+    <div id="brand"></div>
+    <p style="font-size:1.2rem;margin:0;max-width:520px">Des quiz en direct, sur grand écran et sur téléphone. Scanne, choisis un pseudo, réponds vite&nbsp;!</p>
+    <form class="join-box" id="join">
+      <input id="pin" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Code de la partie" />
+      <button class="btn primary big" type="submit">Rejoindre</button>
+    </form>
+    <div class="hero-foot">Tu animes&nbsp;? <a href="/tableau"><b>Espace animateur</b></a></div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script>
+    document.getElementById('brand').innerHTML = brandHtml();
+    document.getElementById('join').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pin = document.getElementById('pin').value.replace(/\D/g, '');
+      if (pin.length !== 6) return toast('Le code fait 6 chiffres.', true);
+      location.href = '/jouer?pin=' + pin;
+    });
+  </script>
+</body>
+</html>

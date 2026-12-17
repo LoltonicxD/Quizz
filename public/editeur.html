@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Éditeur de quiz — Éclair</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div id="brand"></div>
+    <div class="right">
+      <span class="save-state" id="save-state"></span>
+      <a class="btn small ghost" href="/tableau">Mes quiz</a>
+      <button class="btn small light" id="launch">▶ Lancer</button>
+      <button class="btn small primary" id="save">Enregistrer</button>
+    </div>
+  </header>
+  <main class="container">
+    <section class="card" style="margin-bottom:20px">
+      <div class="row">
+        <div style="flex:2">
+          <label for="title" style="margin-top:0">Titre du quiz</label>
+          <input id="title" type="text" maxlength="120" placeholder="Ex. : Culture générale" />
+          <label for="description">Description (facultatif)</label>
+          <textarea id="description" rows="2" maxlength="500"></textarea>
+        </div>
+        <div>
+          <label style="margin-top:0">Image de couverture</label>
+          <div class="img-drop" id="cover-drop" style="min-height:130px"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="editor">
+      <aside>
+        <div class="q-list" id="q-list"></div>
+        <button class="btn primary" id="add-q" style="width:100%;margin-top:10px">+ Ajouter une question</button>
+      </aside>
+
+      <section class="card" id="q-panel">
+        <div class="page-head" style="margin-bottom:6px">
+          <h2 style="margin:0" id="q-heading">Question 1</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn small light" id="q-up" title="Monter">↑</button>
+            <button class="btn small light" id="q-down" title="Descendre">↓</button>
+            <button class="btn small light" id="q-dup">Dupliquer</button>
+            <button class="btn small danger" id="q-del">Supprimer</button>
+          </div>
+        </div>
+        <label for="q-text">Énoncé</label>
+        <textarea id="q-text" rows="2" maxlength="300" placeholder="Pose ta question…"></textarea>
+
+        <label>Image (facultatif)</label>
+        <div class="img-drop" id="q-image"></div>
+
+        <div class="row">
+          <div>
+            <label for="q-time">Temps pour répondre</label>
+            <select id="q-time"></select>
+          </div>
+          <div>
+            <label for="q-points">Points</label>
+            <select id="q-points">
+              <option value="1">Normal (jusqu'à 1 000)</option>
+              <option value="2">Double (jusqu'à 2 000)</option>
+              <option value="0">Sans points</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Réponses <span class="muted" style="font-weight:400">— clique sur ✓ pour marquer les bonnes réponses (une ou plusieurs)</span></label>
+        <div class="answers-edit" id="answers"></div>
+        <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn small light" id="add-answer">+ Ajouter une réponse</button>
+          <span class="muted" id="answer-hint"></span>
+        </div>
+        <div class="error" id="q-errors"></div>
+      </section>
+    </div>
+  </main>
+  <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" />
+  <script src="/js/common.js"></script>
+  <script src="/js/editor.js"></script>
+</body>
+</html>
