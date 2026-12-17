@@ -12,7 +12,19 @@
   Pour les questions à plusieurs bonnes réponses, le crédit est partiel : `(bonnes cochées − mauvaises cochées) / nombre de bonnes réponses`.
 - Reconnexion automatique d'un joueur qui recharge la page ou perd le réseau, exclusion d'un joueur depuis la salle d'attente, mode plein écran.
 
-## Lancer l'appli
+## Version Windows : rien à installer
+
+1. Télécharge **[Eclair.exe](https://github.com/LoltonicxD/Quizz/releases/latest/download/Eclair.exe)** (environ 90 Mo, page de la version : [Releases](https://github.com/LoltonicxD/Quizz/releases)).
+2. Range-le dans un dossier à toi (par exemple `Documents\Eclair`) et double-clique dessus.
+3. La première fois, Windows peut afficher « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires** puis **Exécuter quand même** (l'exécutable n'est pas signé par un éditeur payant).
+4. Quand le pare-feu Windows le demande, **autorise l'accès sur les réseaux privés** : sinon les téléphones ne pourront pas se connecter.
+5. Une fenêtre noire s'ouvre et Éclair s'affiche dans ton navigateur. **Laisse la fenêtre noire ouverte** pendant la partie, ferme-la pour arrêter.
+
+Les comptes, quiz et images sont enregistrés dans le dossier `eclair-data`, à côté de `Eclair.exe`. Pour mettre à jour, remplace simplement `Eclair.exe` par la nouvelle version : tes données sont conservées.
+
+L'exécutable est reconstruit et publié automatiquement à chaque modification de la branche `main` (workflow « Version Windows »). Pour le construire toi-même : `npm install` puis `npm run build:exe`, le fichier arrive dans `dist/Eclair.exe`.
+
+## Lancer l'appli avec Node.js
 
 Prérequis : [Node.js](https://nodejs.org) 18 ou plus récent.
 
@@ -49,7 +61,7 @@ PUBLIC_URL=https://mon-quiz.exemple.fr npm start
 | --- | --- | --- |
 | `PORT` | Port HTTP | `3000` |
 | `PUBLIC_URL` | Adresse utilisée dans le QR code | adresse détectée automatiquement |
-| `DATA_DIR` | Dossier des données (comptes, quiz, images) | `./data` |
+| `DATA_DIR` | Dossier des données (comptes, quiz, images) | `./data` (`eclair-data` à côté de l'exécutable) |
 | `SESSION_SECRET` | Clé de signature des cookies de session | générée et enregistrée dans `data/secret` |
 | `ALLOW_REGISTRATION` | Mettre `false` pour fermer les inscriptions après avoir créé ton compte | `true` |
 
@@ -60,10 +72,15 @@ Les données sont stockées dans `data/db.json` et les images dans `data/uploads
 ```bash
 npm run dev   # redémarre le serveur à chaque modification
 npm test      # tests du calcul des points et d'une partie complète
+npm run build:exe    # construit dist/Eclair.exe (Windows 64 bits)
+npm run build:linux  # construit un exécutable Linux (à lancer depuis Linux)
 ```
 
 Structure :
 
+- `src/main.js` : point d'entrée
+- `src/runtime.js` : différences entre `npm start` et l'exécutable autonome
+- `scripts/build-exe.js` : construction de l'exécutable (Node.js Single Executable Application)
 - `src/server.js` : serveur Express (comptes, quiz, images, QR code)
 - `src/game.js` : déroulé des parties en temps réel avec Socket.IO
 - `src/store.js` : stockage dans un fichier JSON
