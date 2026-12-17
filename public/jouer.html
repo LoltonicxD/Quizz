@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b1340" />
+  <title>Jouer — Éclair</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="dark">
+  <div class="player">
+    <div class="player-top hidden" id="top">
+      <span id="top-name"></span>
+      <span id="top-info"></span>
+      <span id="top-score"></span>
+    </div>
+    <main class="player-main" id="view"></main>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/player.js"></script>
+</body>
+</html>

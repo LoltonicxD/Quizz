@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mes quiz — Éclair</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div id="brand"></div>
+    <div class="right">
+      <span id="who" class="muted" style="color:#cfc9f0"></span>
+      <button class="btn small ghost" id="logout">Déconnexion</button>
+    </div>
+  </header>
+  <main class="container">
+    <div class="page-head">
+      <h1>Mes quiz</h1>
+      <a class="btn primary" href="/editeur">+ Nouveau quiz</a>
+    </div>
+    <div id="list" class="quiz-grid"></div>
+    <div id="empty" class="empty card hidden">
+      <h2>Aucun quiz pour l'instant</h2>
+      <p class="muted">Crée ton premier quiz : questions, images, plusieurs bonnes réponses… puis lance-le en direct.</p>
+      <a class="btn primary big" href="/editeur">Créer un quiz</a>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script>
+    document.getElementById('brand').innerHTML = brandHtml('/tableau');
+    const list = document.getElementById('list');
+
+    async function load() {
+      const { user } = await api('/api/me');
+      document.getElementById('who').textContent = user.name;
+      const { quizzes } = await api('/api/quizzes');
+      document.getElementById('empty').classList.toggle('hidden', quizzes.length > 0);
+      list.innerHTML = quizzes
+        .map(
+          (q) => `
+        <article class="quiz-card" data-id="${q.id}">
+          <div class="cover">${q.cover ? `<img src="${esc(q.cover)}" alt="" />` : esc(q.title.charAt(0).toUpperCase())}</div>
+          <div class="body">
+            <h3>${esc(q.title)}</h3>
+            <div class="muted">${q.questionCount} question${q.questionCount > 1 ? 's' : ''} · modifié le ${new Date(q.updatedAt).toLocaleDateString('fr-FR')}</div>
+            <div>${q.ready ? '<span class="badge ok">Prêt à jouer</span>' : '<span class="badge warn">À compléter</span>'}</div>
+          </div>
+          <div class="actions">
+            <button class="btn small primary" data-act="launch" ${q.ready ? '' : 'disabled title="Complète le quiz pour le lancer"'}>▶ Lancer</button>
+            <a class="btn small" href="/editeur?id=${q.id}">Modifier</a>
+            <button class="btn small light" data-act="dup" title="Dupliquer">Dupliquer</button>
+            <button class="btn small danger" data-act="del" title="Supprimer">Supprimer</button>
+          </div>
+        </article>`,
+        )
+        .join('');
+    }
+
+    list.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const id = btn.closest('[data-id]').dataset.id;
+      try {
+        if (btn.dataset.act === 'launch') {
+          btn.disabled = true;
+          const { pin } = await api(`/api/quizzes/${id}/launch`, { method: 'POST' });
+          location.href = '/animer?pin=' + pin;
+        } else if (btn.dataset.act === 'dup') {
+          await api(`/api/quizzes/${id}/duplicate`, { method: 'POST' });
+          toast('Quiz dupliqué');
+          load();
+        } else if (btn.dataset.act === 'del') {
+          if (!confirm('Supprimer définitivement ce quiz ?')) return;
+          await api(`/api/quizzes/${id}`, { method: 'DELETE' });
+          toast('Quiz supprimé');
+          load();
+        }
+      } catch (err) {
+        btn.disabled = false;
+        toast(err.message, true);
+      }
+    });
+
+    document.getElementById('logout').addEventListener('click', async () => {
+      await api('/api/logout', { method: 'POST' });
+      location.href = '/';
+    });
+
+    load().catch(() => {});
+  </script>
+</body>
+</html>

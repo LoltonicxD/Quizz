@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Partie en direct — Éclair</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="dark">
+  <div class="stage">
+    <div class="stage-head">
+      <div id="brand"></div>
+      <div id="head-info" class="big-count"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn small ghost" id="fullscreen" title="Plein écran">⛶ Plein écran</button>
+        <button class="btn small ghost" id="end">Terminer</button>
+      </div>
+    </div>
+    <div id="view" style="flex:1;display:flex;flex-direction:column;gap:18px"></div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/host.js"></script>
+</body>
+</html>

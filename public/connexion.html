@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Connexion — Éclair</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="dark">
+  <div class="auth container">
+    <div id="brand" style="text-align:center;margin-bottom:18px"></div>
+    <div class="card">
+      <div class="tabs">
+        <button type="button" data-mode="login" class="active">Se connecter</button>
+        <button type="button" data-mode="register" id="tab-register">Créer un compte</button>
+      </div>
+      <form id="form">
+        <div id="name-field" class="hidden">
+          <label for="name">Nom</label>
+          <input id="name" type="text" autocomplete="name" maxlength="60" />
+        </div>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="email" required />
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" autocomplete="current-password" required minlength="8" />
+        <div class="error" id="error"></div>
+        <button class="btn primary big" style="width:100%;margin-top:8px" id="submit">Se connecter</button>
+      </form>
+    </div>
+    <p style="text-align:center"><a href="/">← Rejoindre une partie en tant que joueur</a></p>
+  </div>
+  <script src="/js/common.js"></script>
+  <script>
+    document.getElementById('brand').innerHTML = brandHtml();
+    let mode = 'login';
+    const $ = (id) => document.getElementById(id);
+    function setMode(m) {
+      mode = m;
+      document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+      $('name-field').classList.toggle('hidden', m !== 'register');
+      $('submit').textContent = m === 'register' ? 'Créer mon compte' : 'Se connecter';
+      $('password').autocomplete = m === 'register' ? 'new-password' : 'current-password';
+      $('error').textContent = '';
+    }
+    document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    api('/api/config').then((c) => { if (!c.allowRegistration) $('tab-register').classList.add('hidden'); });
+    if (qs('mode') === 'register') setMode('register');
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('error').textContent = '';
+      $('submit').disabled = true;
+      try {
+        await api(mode === 'register' ? '/api/register' : '/api/login', {
+          method: 'POST',
+          body: { name: $('name').value, email: $('email').value, password: $('password').value },
+        });
+        const next = qs('next');
+        location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/tableau';
+      } catch (err) {
+        $('error').textContent = err.message;
+      } finally {
+        $('submit').disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
