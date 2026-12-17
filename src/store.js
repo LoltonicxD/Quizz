@@ -73,20 +73,9 @@ function flush() {
   }
 }
 
-let saveTimer = null;
-function save() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(flush, 30);
-}
-
-function flushNow() {
-  if (saveTimer) {
-    clearTimeout(saveTimer);
-    saveTimer = null;
-    flush();
-  }
-}
-process.on('exit', flushNow);
+// Chaque modification est écrite tout de suite : sous Windows, fermer la fenêtre ou arrêter
+// le processus le tue sans prévenir, une écriture différée serait perdue.
+const save = flush;
 
 /** Récupère les comptes et quiz d'anciens dossiers « eclair-data » (versions précédentes de l'exe). */
 function importLegacy() {
@@ -140,7 +129,6 @@ function getSecret() {
 module.exports = {
   DATA_DIR,
   imported,
-  flushNow,
   UPLOAD_DIR,
   getSecret,
   users: {
@@ -156,7 +144,7 @@ module.exports = {
     create(data) {
       const user = { id: id(), createdAt: Date.now(), ...data };
       db.users.push(user);
-      flush(); // un nouveau compte est écrit tout de suite
+      save();
       return user;
     },
   },
@@ -168,7 +156,7 @@ module.exports = {
       const now = Date.now();
       const quiz = { id: id(), ownerId, createdAt: now, updatedAt: now, ...data };
       db.quizzes.push(quiz);
-      flush();
+      save();
       return quiz;
     },
     update(qid, data) {
