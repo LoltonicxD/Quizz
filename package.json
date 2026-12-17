@@ -2,11 +2,13 @@
   "name": "eclair-quiz",
   "version": "1.0.0",
   "description": "Éclair : appli de quiz en direct (animateur + joueurs sur téléphone)",
-  "main": "src/server.js",
+  "main": "src/main.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "test": "node --test --test-force-exit test/*.test.js"
+    "start": "node src/main.js",
+    "dev": "node --watch src/main.js",
+    "test": "node --test --test-force-exit test/*.test.js",
+    "build:exe": "node scripts/build-exe.js",
+    "build:linux": "node scripts/build-exe.js --target linux-x64"
   },
   "repository": {
     "type": "git",
@@ -31,6 +33,8 @@
     "node": ">=18"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
     "socket.io-client": "^4.8.4"
   }
 }

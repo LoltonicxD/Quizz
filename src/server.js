@@ -9,6 +9,7 @@ const multer = require('multer');
 const QRCode = require('qrcode');
 const { Server } = require('socket.io');
 
+const runtime = require('./runtime');
 const store = require('./store');
 const { cleanQuiz } = require('./validate');
 const game = require('./game');
@@ -19,7 +20,7 @@ const ALLOW_REGISTRATION = process.env.ALLOW_REGISTRATION !== 'false';
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, { serveClient: false });
 
 app.set('trust proxy', 1);
 const sessionMiddleware = cookieSession({
@@ -34,7 +35,8 @@ io.engine.use(sessionMiddleware);
 app.use(express.json({ limit: '1mb' }));
 
 // ---------- Fichiers statiques ----------
-app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
+app.get('/vendor/socket.io.min.js', (req, res) => res.sendFile(runtime.SOCKET_CLIENT));
+app.use(express.static(runtime.PUBLIC_DIR, { extensions: ['html'] }));
 app.use('/uploads', express.static(store.UPLOAD_DIR, { maxAge: '7d' }));
 
 // ---------- Authentification ----------
@@ -202,16 +204,37 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Introuvable.' }));
 
 game.setup(io);
 
-if (require.main === module) {
+function start() {
   process.on('SIGINT', () => process.exit(0));
   process.on('SIGTERM', () => process.exit(0));
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`\n❌ Le port ${PORT} est déjà utilisé : Éclair est peut-être déjà ouvert dans une autre fenêtre.`);
+    } else {
+      console.error('\n❌ Impossible de démarrer :', err.message);
+    }
+    // Avec l'exécutable, on laisse le temps de lire le message avant que la fenêtre se ferme.
+    setTimeout(() => process.exit(1), runtime.isSea ? 30000 : 0);
+  });
   server.listen(PORT, () => {
-  const ip = lanAddress();
-  console.log(`\n⚡ Éclair est lancé !`);
-  console.log(`   Sur cet ordinateur : http://localhost:${PORT}`);
-  if (ip) console.log(`   Sur le réseau local : http://${ip}:${PORT}  (les joueurs rejoignent via cette adresse)`);
-  console.log('');
+    const ip = lanAddress();
+    const local = `http://localhost:${PORT}`;
+    console.log(`\n⚡ Éclair est lancé !`);
+    console.log(`   Sur cet ordinateur : ${local}`);
+    if (ip) console.log(`   Sur le réseau local : http://${ip}:${PORT}  (les joueurs rejoignent via cette adresse)`);
+    console.log(`   Données enregistrées dans : ${store.DATA_DIR}`);
+    if (runtime.isSea) {
+      console.log('\n   Laisse cette fenêtre ouverte pendant la partie. Ferme-la pour arrêter Éclair.');
+      if (process.env.NO_BROWSER !== '1') openBrowser(local);
+    }
+    console.log('');
   });
 }
 
-module.exports = { app, server };
+function openBrowser(url) {
+  const { exec } = require('child_process');
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {});
+}
+
+module.exports = { app, server, start };

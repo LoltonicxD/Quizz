@@ -1,0 +1,64 @@
+name: Version Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Construire Eclair.exe
+        run: npm run build:exe
+
+      - name: Vérifier que l'exécutable démarre
+        shell: pwsh
+        run: |
+          $env:NO_BROWSER = "1"
+          $env:DATA_DIR = "$env:RUNNER_TEMP\eclair-data"
+          $p = Start-Process -FilePath dist\Eclair.exe -PassThru -NoNewWindow
+          $ok = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            try {
+              $page = Invoke-WebRequest -UseBasicParsing http://localhost:3000/
+              $client = Invoke-WebRequest -UseBasicParsing http://localhost:3000/vendor/socket.io.min.js
+              $config = Invoke-RestMethod http://localhost:3000/api/config
+              if ($page.Content -match "favicon.svg" -and $client.StatusCode -eq 200 -and $config.allowRegistration) { $ok = $true; break }
+            } catch {}
+          }
+          Stop-Process -Id $p.Id -Force
+          if (-not $ok) { throw "Eclair.exe ne répond pas" }
+          Write-Host "Eclair.exe répond correctement"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Eclair-windows
+          path: dist/Eclair.exe
+
+      - name: Publier la dernière version
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows --cleanup-tag --yes || true
+          gh release create windows dist/Eclair.exe \
+            --title "Éclair pour Windows" \
+            --target "$GITHUB_SHA" \
+            --notes "Télécharge **Eclair.exe**, double-clique dessus : Éclair s'ouvre dans ton navigateur. Aucune installation nécessaire. Version construite depuis le commit $GITHUB_SHA."
