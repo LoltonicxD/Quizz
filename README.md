@@ -22,7 +22,9 @@
 4. Quand le pare-feu Windows le demande, **autorise l'accès sur les réseaux privés** : sinon les téléphones ne pourront pas se connecter.
 5. Une fenêtre noire s'ouvre et Éclair s'affiche dans ton navigateur. **Laisse la fenêtre noire ouverte** pendant la partie, ferme-la pour arrêter.
 
-Les comptes, quiz et images sont enregistrés dans le dossier `eclair-data`, à côté de `Eclair.exe`. Pour mettre à jour, remplace simplement `Eclair.exe` par la nouvelle version : tes données sont conservées.
+Les comptes, quiz et images sont enregistrés dans `%APPDATA%\Eclair` (par exemple `C:\Users\toi\AppData\Roaming\Eclair`), **toujours au même endroit**, quel que soit le dossier d'où tu lances `Eclair.exe`. Le chemin s'affiche dans la fenêtre noire et dans **Réglages**. Pour mettre à jour, télécharge simplement la nouvelle version : tes données sont conservées.
+
+Les versions précédentes rangeaient les données dans un dossier `eclair-data` à côté de l'exe. Au démarrage, Éclair les récupère automatiquement s'il trouve ce dossier à côté de l'exe, dans Téléchargements, sur le Bureau ou dans Documents (un fichier `DEPLACE.txt` est alors ajouté dans l'ancien dossier). Si ton ancien dossier `eclair-data` est ailleurs, déplace-le à côté de `Eclair.exe` puis relance.
 
 L'exécutable est reconstruit et publié automatiquement à chaque modification de la branche `main` (workflow « Version Windows »). Pour le construire toi-même : `npm install` puis `npm run build:exe`, le fichier arrive dans `dist/Eclair.exe`.
 
@@ -74,18 +76,18 @@ La clé est enregistrée dans `data/db.json` (ou `eclair-data/db.json` à côté
 | --- | --- | --- |
 | `PORT` | Port HTTP | `3000` |
 | `PUBLIC_URL` | Adresse utilisée dans le QR code | adresse détectée automatiquement |
-| `DATA_DIR` | Dossier des données (comptes, quiz, images) | `./data` (`eclair-data` à côté de l'exécutable) |
+| `DATA_DIR` | Dossier des données (comptes, quiz, images) | `./data` avec `npm start`, `%APPDATA%\Eclair` avec l'exe |
 | `SESSION_SECRET` | Clé de signature des cookies de session | générée et enregistrée dans `data/secret` |
 | `ANTHROPIC_API_KEY` | Clé API Claude utilisée si l'animateur n'en a pas enregistré dans les réglages | aucune |
 | `ALLOW_REGISTRATION` | Mettre `false` pour fermer les inscriptions après avoir créé ton compte | `true` |
 
-Les données sont stockées dans `data/db.json` et les images dans `data/uploads/` : pense à sauvegarder ce dossier. Les parties en cours sont gardées en mémoire et disparaissent si le serveur redémarre.
+Les données sont stockées dans `db.json` (avec une copie de secours `db.backup.json`, utilisée automatiquement si le fichier principal est abîmé) et les images dans `uploads/` : pense à sauvegarder ce dossier. Les parties en cours sont gardées en mémoire et disparaissent si le serveur redémarre.
 
 ## Développement
 
 ```bash
 npm run dev   # redémarre le serveur à chaque modification
-npm test      # tests du calcul des points et d'une partie complète
+npm test      # points, partie complète, IA, mascottes, redémarrages du serveur
 npm run build:exe    # construit dist/Eclair.exe (Windows 64 bits)
 npm run build:linux  # construit un exécutable Linux (à lancer depuis Linux)
 ```

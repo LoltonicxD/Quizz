@@ -33,6 +33,11 @@
         </div>
       </form>
     </section>
+    <section class="card" style="margin-top:20px">
+      <h2 style="margin-top:0">Tes données</h2>
+      <p>Comptes, quiz et images sont enregistrés dans ce dossier. Pense à le sauvegarder de temps en temps :</p>
+      <p><code id="datadir" style="word-break:break-all"></code></p>
+    </section>
   </main>
   <script src="/js/common.js"></script>
   <script>
@@ -44,6 +49,7 @@
         ? `<span class="badge ok">Clé enregistrée</span> ${esc(s.keyHint || '')}`
         : '<span class="badge warn">Aucune clé enregistrée</span>';
       $('remove').classList.toggle('hidden', !s.hasApiKey || s.fromEnv);
+      $('datadir').textContent = s.dataDir;
     }
     $('form').addEventListener('submit', async (e) => {
       e.preventDefault();

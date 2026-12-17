@@ -30,12 +30,33 @@ function extractAssets() {
 
 const assetsDir = isSea ? extractAssets() : null;
 
+/** Dossier de données de l'exécutable : toujours le même, quel que soit l'endroit où se trouve Eclair.exe. */
+function appDataDir() {
+  const home = os.homedir();
+  if (process.platform === 'win32') return path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Eclair');
+  if (process.platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'Eclair');
+  return path.join(process.env.XDG_DATA_HOME || path.join(home, '.local', 'share'), 'eclair');
+}
+
+/**
+ * Anciennes versions : les données étaient rangées dans « eclair-data » à côté de l'exécutable.
+ * On les cherche aux endroits habituels pour les récupérer automatiquement.
+ */
+function legacyDirs() {
+  if (process.env.ECLAIR_LEGACY_DIRS !== undefined) return process.env.ECLAIR_LEGACY_DIRS.split(path.delimiter).filter(Boolean);
+  if (!isSea) return [];
+  const home = os.homedir();
+  const dirs = [path.dirname(process.execPath), process.cwd(), ...['Downloads', 'Téléchargements', 'Desktop', 'Bureau', 'Documents'].map((d) => path.join(home, d))];
+  return [...new Set(dirs.map((d) => path.join(d, 'eclair-data')))];
+}
+
 module.exports = {
   isSea,
   PUBLIC_DIR: isSea ? path.join(assetsDir, 'public') : path.join(ROOT, 'public'),
   SOCKET_CLIENT: isSea
     ? path.join(assetsDir, 'vendor', 'socket.io.min.js')
     : path.join(ROOT, 'node_modules', 'socket.io', 'client-dist', 'socket.io.min.js'),
-  // Avec l'exécutable, les données sont rangées à côté de lui, dans « eclair-data ».
-  DEFAULT_DATA_DIR: isSea ? path.join(path.dirname(process.execPath), 'eclair-data') : path.join(ROOT, 'data'),
+  // Avec l'exécutable : %APPDATA%\Eclair sous Windows. Avec `npm start` : ./data.
+  DEFAULT_DATA_DIR: isSea ? appDataDir() : path.join(ROOT, 'data'),
+  legacyDirs,
 };

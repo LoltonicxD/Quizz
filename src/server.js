@@ -69,8 +69,10 @@ app.post('/api/register', async (req, res) => {
 app.post('/api/login', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const user = store.users.byEmail(email);
-  const ok = user && (await bcrypt.compare(String(req.body?.password || ''), user.passwordHash));
-  if (!ok) return res.status(401).json({ error: 'E-mail ou mot de passe incorrect.' });
+  // Appli locale : on précise si le compte n'existe pas, pour repérer un mauvais dossier de données.
+  if (!user) return res.status(401).json({ error: `Aucun compte avec cet e-mail dans ${store.DATA_DIR}.` });
+  const ok = await bcrypt.compare(String(req.body?.password || ''), user.passwordHash);
+  if (!ok) return res.status(401).json({ error: 'Mot de passe incorrect.' });
   req.session.userId = user.id;
   res.json({ user: publicUser(user) });
 });
@@ -172,6 +174,7 @@ app.get('/api/settings', requireAuth, (req, res) => {
     hasApiKey: !!key,
     keyHint: req.user.anthropicKey ? `…${req.user.anthropicKey.slice(-4)}` : key ? 'variable ANTHROPIC_API_KEY' : null,
     fromEnv: !req.user.anthropicKey && !!key,
+    dataDir: store.DATA_DIR,
   });
 });
 
@@ -267,8 +270,8 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Introuvable.' }));
 game.setup(io);
 
 function start() {
-  process.on('SIGINT', () => process.exit(0));
-  process.on('SIGTERM', () => process.exit(0));
+  // SIGHUP : fermeture de la fenêtre sous Windows. Dans tous les cas, on enregistre avant de quitter.
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(0));
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
       console.error(`\n❌ Le port ${PORT} est déjà utilisé : Éclair est peut-être déjà ouvert dans une autre fenêtre.`);
@@ -285,6 +288,9 @@ function start() {
     console.log(`   Sur cet ordinateur : ${local}`);
     if (ip) console.log(`   Sur le réseau local : http://${ip}:${PORT}  (les joueurs rejoignent via cette adresse)`);
     console.log(`   Données enregistrées dans : ${store.DATA_DIR}`);
+    for (const i of store.imported) {
+      console.log(`   ✔ Récupéré depuis ${i.dir} : ${i.users} compte(s), ${i.quizzes} quiz.`);
+    }
     if (runtime.isSea) {
       console.log('\n   Laisse cette fenêtre ouverte pendant la partie. Ferme-la pour arrêter Éclair.');
       if (process.env.NO_BROWSER !== '1') openBrowser(local);
