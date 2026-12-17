@@ -1,5 +1,6 @@
 // Gestion des parties en direct (Socket.IO).
 const crypto = require('crypto');
+const Mascot = require('../public/js/mascot.js');
 
 const BASE_POINTS = 1000;
 const COUNTDOWN_MS = 3000;
@@ -47,7 +48,7 @@ function createGame(quiz, hostId) {
 function ranking(game) {
   return [...game.players.values()]
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score }));
+    .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score, avatar: p.avatar }));
 }
 
 function setup(io) {
@@ -74,7 +75,7 @@ function setup(io) {
     return {
       pin: game.pin,
       title: game.quiz.title,
-      players: [...game.players.values()].map((p) => ({ id: p.id, name: p.name, online: !!p.socketId })),
+      players: [...game.players.values()].map((p) => ({ id: p.id, name: p.name, online: !!p.socketId, avatar: p.avatar })),
     };
   }
 
@@ -100,7 +101,7 @@ function setup(io) {
 
   /** État complet envoyé à un joueur qui (re)arrive en cours de partie. */
   function playerState(game, player) {
-    const base = { state: game.state, name: player.name, score: player.score, title: game.quiz.title };
+    const base = { state: game.state, name: player.name, score: player.score, title: game.quiz.title, avatar: player.avatar };
     if (game.state === 'question') {
       const remaining = game.quiz.questions[game.qIndex].time * 1000 - (Date.now() - game.questionStartedAt);
       return { ...base, question: publicQuestion(game), remainingMs: remaining, answered: !!player.answers[game.qIndex] };
@@ -196,7 +197,7 @@ function setup(io) {
     emitHost(game, 'game:podium', { ranking: r, title: game.quiz.title });
     for (const p of game.players.values()) {
       if (p.socketId) {
-        io.to(p.socketId).emit('game:podium', { podium: r.slice(0, 3), rank: r.find((x) => x.id === p.id).rank, score: p.score, totalPlayers: r.length });
+        io.to(p.socketId).emit('game:podium', { podium: r.slice(0, 3), rank: r.find((x) => x.id === p.id).rank, score: p.score, totalPlayers: r.length, avatar: p.avatar });
       }
     }
   }
@@ -270,7 +271,7 @@ function setup(io) {
       ack?.(game ? { ok: true, title: game.quiz.title } : { error: 'Aucune partie avec ce code.' });
     });
 
-    socket.on('player:join', ({ pin, name } = {}, ack) => {
+    socket.on('player:join', ({ pin, name, avatar } = {}, ack) => {
       const game = games.get(String(pin || '').trim());
       if (!game) return ack?.({ error: 'Aucune partie avec ce code.' });
       if (game.state !== 'lobby') return ack?.({ error: 'La partie a déjà commencé.' });
@@ -285,6 +286,7 @@ function setup(io) {
         name: clean,
         score: 0,
         streak: 0,
+        avatar: avatar ? Mascot.clean(avatar) : Mascot.random(),
         socketId: socket.id,
         answers: [],
       };
@@ -304,6 +306,17 @@ function setup(io) {
       socket.data.player = { pin: game.pin, id: player.id };
       io.to(hostRoom(game.pin)).emit('game:lobby', lobbyPayload(game));
       ack?.({ ok: true, playerId: player.id, state: playerState(game, player) });
+    });
+
+    // Personnalisation de la mascotte (possible tant que le quiz n'a pas commencé).
+    socket.on('player:avatar', (avatar, ack) => {
+      const ref = socket.data.player;
+      const game = ref && games.get(ref.pin);
+      const player = game?.players.get(ref.id);
+      if (!player || game.state !== 'lobby') return ack?.({ error: 'Le quiz a commencé.' });
+      player.avatar = Mascot.clean(avatar);
+      io.to(hostRoom(game.pin)).emit('game:avatar', { id: player.id, avatar: player.avatar });
+      ack?.({ ok: true, avatar: player.avatar });
     });
 
     socket.on('player:answer', ({ selected } = {}, ack) => {

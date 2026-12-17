@@ -45,6 +45,13 @@ module.exports = {
   users: {
     byEmail: (email) => db.users.find((u) => u.email === email),
     byId: (uid) => db.users.find((u) => u.id === uid),
+    update(uid, data) {
+      const user = db.users.find((u) => u.id === uid);
+      if (!user) return null;
+      Object.assign(user, data);
+      save();
+      return user;
+    },
     create(data) {
       const user = { id: id(), createdAt: Date.now(), ...data };
       db.users.push(user);

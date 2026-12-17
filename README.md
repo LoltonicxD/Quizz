@@ -10,6 +10,8 @@
 - **Partie en temps réel** (WebSocket) : compte à rebours, chrono, nombre de réponses reçues, correction avec statistiques, classement après chaque question, **podium final** animé.
 - **Points** : jusqu'à 1 000 points par question (2 000 en mode double). Plus on répond vite, plus on marque : 100 % des points en répondant tout de suite, 50 % à la dernière seconde, 0 si c'est faux.
   Pour les questions à plusieurs bonnes réponses, le crédit est partiel : `(bonnes cochées − mauvaises cochées) / nombre de bonnes réponses`.
+- **Mascottes** : en salle d'attente, chaque joueur habille sa petite mascotte (couleur, forme, yeux, bouche, chapeau, lunettes, nœud papillon…). Elles apparaissent en direct sur le grand écran, dans le classement et sur le podium.
+- **Génération de QCM par l'IA** : à partir d'un **cours en PDF** ou d'un **thème**, Claude (l'IA d'Anthropic) écrit un quiz complet (nombre de questions, de réponses, difficulté, temps et choix multiples réglables), qu'on relit ensuite dans l'éditeur.
 - Reconnexion automatique d'un joueur qui recharge la page ou perd le réseau, exclusion d'un joueur depuis la salle d'attente, mode plein écran.
 
 ## Version Windows : rien à installer
@@ -55,6 +57,17 @@ Pour que des joueurs hors de ton réseau puissent rejoindre, il faut héberger l
 PUBLIC_URL=https://mon-quiz.exemple.fr npm start
 ```
 
+## Générer des QCM avec l'IA
+
+La génération utilise l'API Claude (modèle `claude-opus-5-5`). Il faut une **clé API**, payante à l'usage (de l'ordre de quelques centimes par quiz selon la taille du PDF) :
+
+1. Crée un compte sur [platform.claude.com](https://platform.claude.com) et ajoute du crédit dans **Billing**.
+2. Dans **API Keys**, clique sur **Create Key** et copie la clé (elle commence par `sk-ant-`).
+3. Dans Éclair : **Réglages** → colle la clé → **Enregistrer la clé**.
+4. Dans **Mes quiz**, clique sur **✨ Générer avec l'IA**, choisis un PDF (30 Mo / 600 pages max) ou écris un thème, puis **Générer le quiz**. Le quiz créé s'ouvre dans l'éditeur pour être relu.
+
+La clé est enregistrée dans `data/db.json` (ou `eclair-data/db.json` à côté de l'exe), jamais dans le code ni envoyée aux joueurs. Tu peux aussi la fournir avec la variable d'environnement `ANTHROPIC_API_KEY`.
+
 ## Configuration
 
 | Variable | Rôle | Par défaut |
@@ -63,6 +76,7 @@ PUBLIC_URL=https://mon-quiz.exemple.fr npm start
 | `PUBLIC_URL` | Adresse utilisée dans le QR code | adresse détectée automatiquement |
 | `DATA_DIR` | Dossier des données (comptes, quiz, images) | `./data` (`eclair-data` à côté de l'exécutable) |
 | `SESSION_SECRET` | Clé de signature des cookies de session | générée et enregistrée dans `data/secret` |
+| `ANTHROPIC_API_KEY` | Clé API Claude utilisée si l'animateur n'en a pas enregistré dans les réglages | aucune |
 | `ALLOW_REGISTRATION` | Mettre `false` pour fermer les inscriptions après avoir créé ton compte | `true` |
 
 Les données sont stockées dans `data/db.json` et les images dans `data/uploads/` : pense à sauvegarder ce dossier. Les parties en cours sont gardées en mémoire et disparaissent si le serveur redémarre.
@@ -85,4 +99,6 @@ Structure :
 - `src/game.js` : déroulé des parties en temps réel avec Socket.IO
 - `src/store.js` : stockage dans un fichier JSON
 - `src/validate.js` : validation des quiz
+- `src/ai.js` : génération de QCM avec l'API Claude
+- `public/js/mascot.js` : dessin des mascottes (partagé entre navigateur et serveur)
 - `public/` : pages web (accueil, connexion, mes quiz, éditeur, écran animateur, écran joueur)

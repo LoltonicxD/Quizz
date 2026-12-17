@@ -7,6 +7,7 @@ let joinInfo = null;
 let timerInt = null;
 let lobby = { players: [] };
 let state = 'lobby';
+const seen = new Set(); // joueurs déjà animés à leur arrivée
 
 function answersHtml(answers, correctFlags) {
   return `<div class="answers">${answers
@@ -39,7 +40,7 @@ function renderLobby() {
         <div class="players" id="players">
           ${
             online
-              ? lobby.players.map((p) => `<span class="chip ${p.online ? '' : 'off'}" data-id="${p.id}" title="Cliquer pour exclure">${esc(p.name)}</span>`).join('')
+              ? lobby.players.map(playerCard).join('')
               : '<div style="opacity:.7;font-size:1.2rem">En attente des joueurs…</div>'
           }
         </div>
@@ -47,10 +48,30 @@ function renderLobby() {
     </div>`;
   document.getElementById('start').onclick = () => socket.emit('host:start');
   document.getElementById('players').onclick = (e) => {
-    const chip = e.target.closest('.chip');
-    if (chip && confirm(`Exclure « ${chip.textContent} » ?`)) socket.emit('host:kick', { playerId: chip.dataset.id });
+    const card = e.target.closest('.p-card');
+    if (card && confirm(`Exclure « ${card.textContent.trim()} » ?`)) socket.emit('host:kick', { playerId: card.dataset.id });
   };
 }
+
+function playerCard(p) {
+  const fresh = !seen.has(p.id);
+  seen.add(p.id);
+  return `<div class="p-card ${p.online ? '' : 'off'} ${fresh ? 'fresh' : ''}" data-id="${p.id}" title="Cliquer pour exclure">
+    <div class="m">${Mascot.svg(p.avatar, 78)}</div><span>${esc(p.name)}</span></div>`;
+}
+
+socket.on('game:avatar', ({ id, avatar }) => {
+  const p = lobby.players.find((x) => x.id === id);
+  if (!p) return;
+  p.avatar = avatar;
+  const card = document.querySelector(`.p-card[data-id="${id}"] .m`);
+  if (card) {
+    card.innerHTML = Mascot.svg(avatar, 78);
+    card.classList.remove('boing');
+    void card.offsetWidth;
+    card.classList.add('boing');
+  }
+});
 
 // ---------- Connexion ----------
 function joinHost() {
@@ -157,7 +178,7 @@ socket.on('game:leaderboard', ({ top, index, total }) => {
   view.innerHTML = `
     <div class="leader">
       <h2>Classement</h2>
-      ${top.map((p) => `<div class="line"><span>${p.rank}. ${esc(p.name)}</span><span>${formatPoints(p.score)}</span></div>`).join('')}
+      ${top.map((p) => `<div class="line"><span class="who-line">${p.rank}. ${Mascot.svg(p.avatar, 40)} ${esc(p.name)}</span><span>${formatPoints(p.score)}</span></div>`).join('')}
       <div style="text-align:center;margin-top:16px"><button class="btn primary big" id="next">Question suivante ▶</button></div>
     </div>`;
   document.getElementById('next').onclick = () => socket.emit('host:next');
@@ -170,7 +191,7 @@ socket.on('game:podium', ({ ranking, title }) => {
   const [p1, p2, p3] = ranking;
   const step = (p, cls, n) =>
     p
-      ? `<div class="step ${cls}"><div class="who">${esc(p.name)}</div><div class="pts">${formatPoints(p.score)} pts</div><div class="block">${n}</div></div>`
+      ? `<div class="step ${cls}"><div class="who">${Mascot.svg(p.avatar, cls === 'p1' ? 120 : 96)}<br/>${esc(p.name)}</div><div class="pts">${formatPoints(p.score)} pts</div><div class="block">${n}</div></div>`
       : `<div class="step ${cls}"></div>`;
   view.innerHTML = `
     <div class="podium">${step(p2, 'p2', 2)}${step(p1, 'p1', 1)}${step(p3, 'p3', 3)}</div>
@@ -179,7 +200,7 @@ socket.on('game:podium', ({ ranking, title }) => {
       <a class="btn primary" href="/tableau">Retour à mes quiz</a>
     </div>
     <div class="leader hidden" id="full-list">${ranking
-      .map((p) => `<div class="line"><span>${p.rank}. ${esc(p.name)}</span><span>${formatPoints(p.score)}</span></div>`)
+      .map((p) => `<div class="line"><span class="who-line">${p.rank}. ${Mascot.svg(p.avatar, 40)} ${esc(p.name)}</span><span>${formatPoints(p.score)}</span></div>`)
       .join('')}</div>`;
   setTimeout(() => confetti(), 2300);
   document.getElementById('full').onclick = () => document.getElementById('full-list').classList.toggle('hidden');

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Générer un quiz — Éclair</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div id="brand"></div>
+    <div class="right"><a class="btn small ghost" href="/reglages">Réglages</a><a class="btn small ghost" href="/tableau">Mes quiz</a></div>
+  </header>
+  <main class="container" style="max-width:760px">
+    <h1>✨ Générer un quiz avec l'IA</h1>
+    <div id="nokey" class="card hidden" style="margin-bottom:18px;border:2px solid #ffd43b">
+      <b>Il faut d'abord une clé API Claude.</b> <a href="/reglages?next=/generer">Ajouter ma clé dans les réglages →</a>
+    </div>
+    <form class="card" id="form">
+      <div class="tabs">
+        <button type="button" data-mode="pdf" class="active">📄 Depuis un cours PDF</button>
+        <button type="button" data-mode="theme">💡 Sur un thème</button>
+      </div>
+
+      <div id="pdf-part">
+        <label>Ton cours</label>
+        <div class="img-drop" id="drop" style="min-height:120px"><div>📄<br/><b>Choisir un PDF</b><br/><small>ou le glisser ici (30 Mo max)</small></div></div>
+        <input type="file" id="file" accept="application/pdf" class="hidden" />
+        <label for="focus">Sur quelle partie insister ? <span class="muted" style="font-weight:400">(facultatif)</span></label>
+        <input id="focus" type="text" maxlength="300" placeholder="Ex. : chapitre 3, les dates importantes…" />
+      </div>
+      <div id="theme-part" class="hidden">
+        <label for="theme">Thème</label>
+        <textarea id="theme" rows="3" maxlength="500" placeholder="Ex. : la Révolution française pour des élèves de 4e, les capitales d'Europe, le système solaire…"></textarea>
+      </div>
+
+      <div class="row">
+        <div><label for="count">Questions</label>
+          <select id="count"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
+        <div><label for="answers">Réponses par question</label>
+          <select id="answers"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="difficulty">Difficulté</label>
+          <select id="difficulty"><option value="facile">Facile</option><option value="moyen" selected>Moyenne</option><option value="difficile">Difficile</option></select></div>
+        <div><label for="time">Temps par question</label>
+          <select id="time"><option value="10">10 secondes</option><option value="20" selected>20 secondes</option><option value="30">30 secondes</option><option value="45">45 secondes</option><option value="60">60 secondes</option></select></div>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="multiple" style="width:20px;height:20px" /> Autoriser des questions à plusieurs bonnes réponses</label>
+      <div class="error" id="error"></div>
+      <button class="btn primary big" id="go" style="width:100%;margin-top:6px">Générer le quiz</button>
+      <div id="loading" class="hidden" style="text-align:center;margin-top:16px">
+        <div class="spinner" style="margin:0 auto;border-color:#e4e1f2;border-top-color:#5b45c9"></div>
+        <p><b>Claude rédige ton quiz…</b><br/><span class="muted">Ça prend en général entre 30 secondes et 2 minutes. Tu pourras tout relire et modifier ensuite.</span></p>
+      </div>
+    </form>
+  </main>
+  <script src="/js/common.js"></script>
+  <script>
+    document.getElementById('brand').innerHTML = brandHtml('/tableau');
+    const $ = (id) => document.getElementById(id);
+    let mode = 'pdf';
+    let pdf = null;
+
+    document.querySelectorAll('.tabs button').forEach((b) =>
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode;
+        document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
+        $('pdf-part').classList.toggle('hidden', mode !== 'pdf');
+        $('theme-part').classList.toggle('hidden', mode !== 'theme');
+      }),
+    );
+
+    function setPdf(file) {
+      if (!file) return;
+      if (file.type !== 'application/pdf') return toast('Choisis un fichier PDF.', true);
+      if (file.size > 30 * 1024 * 1024) return toast('PDF trop lourd (30 Mo max).', true);
+      pdf = file;
+      $('drop').innerHTML = `<div>📄 <b>${esc(file.name)}</b><br/><small>${(file.size / 1e6).toFixed(1)} Mo · cliquer pour changer</small></div>`;
+    }
+    $('drop').onclick = () => $('file').click();
+    $('file').onchange = () => setPdf($('file').files[0]);
+    $('drop').ondragover = (e) => e.preventDefault();
+    $('drop').ondrop = (e) => { e.preventDefault(); setPdf(e.dataTransfer.files[0]); };
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('error').textContent = '';
+      const fd = new FormData();
+      if (mode === 'pdf') {
+        if (!pdf) return ($('error').textContent = 'Choisis le PDF de ton cours.');
+        fd.append('pdf', pdf);
+        fd.append('theme', $('focus').value);
+      } else {
+        if (!$('theme').value.trim()) return ($('error').textContent = 'Écris le thème du quiz.');
+        fd.append('theme', $('theme').value);
+      }
+      for (const k of ['count', 'answers', 'difficulty', 'time']) fd.append(k, $(k).value);
+      fd.append('multiple', $('multiple').checked);
+      $('go').disabled = true;
+      $('loading').classList.remove('hidden');
+      try {
+        const { quiz } = await api('/api/generate', { method: 'POST', body: fd });
+        toast('Quiz généré ! Relis-le avant de le lancer.');
+        location.href = '/editeur?id=' + quiz.id;
+      } catch (err) {
+        $('error').textContent = err.message;
+        $('go').disabled = false;
+        $('loading').classList.add('hidden');
+      }
+    });
+
+    api('/api/settings').then((s) => $('nokey').classList.toggle('hidden', s.hasApiKey));
+  </script>
+</body>
+</html>

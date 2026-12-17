@@ -13,6 +13,7 @@ const runtime = require('./runtime');
 const store = require('./store');
 const { cleanQuiz } = require('./validate');
 const game = require('./game');
+const ai = require('./ai');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
@@ -159,6 +160,67 @@ app.post('/api/upload', requireAuth, (req, res) => {
     if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Image trop lourde (5 Mo max).' : 'Envoi impossible.' });
     if (!req.file) return res.status(400).json({ error: 'Formats acceptés : PNG, JPG, GIF, WebP.' });
     res.json({ url: `/uploads/${req.file.filename}` });
+  });
+});
+
+// ---------- Réglages : clé API Claude ----------
+const apiKeyFor = (user) => user.anthropicKey || process.env.ANTHROPIC_API_KEY || '';
+
+app.get('/api/settings', requireAuth, (req, res) => {
+  const key = apiKeyFor(req.user);
+  res.json({
+    hasApiKey: !!key,
+    keyHint: req.user.anthropicKey ? `…${req.user.anthropicKey.slice(-4)}` : key ? 'variable ANTHROPIC_API_KEY' : null,
+    fromEnv: !req.user.anthropicKey && !!key,
+  });
+});
+
+app.put('/api/settings', requireAuth, (req, res) => {
+  const apiKey = String(req.body?.apiKey ?? '').trim();
+  if (apiKey && !/^sk-ant-[\w-]{10,}$/.test(apiKey)) return res.status(400).json({ error: 'Cette clé ne ressemble pas à une clé API Claude (elle commence par « sk-ant- »).' });
+  store.users.update(req.user.id, { anthropicKey: apiKey || undefined });
+  res.json({ ok: true, hasApiKey: !!apiKeyFor(req.user) });
+});
+
+// ---------- Génération automatique de QCM ----------
+const pdfUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 30 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, file.mimetype === 'application/pdf'),
+});
+const generating = new Set();
+
+app.post('/api/generate', requireAuth, (req, res) => {
+  pdfUpload.single('pdf')(req, res, async (err) => {
+    if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'PDF trop lourd (30 Mo max).' : 'Envoi du PDF impossible.' });
+    const apiKey = apiKeyFor(req.user);
+    if (!apiKey) return res.status(400).json({ error: 'Ajoute d’abord ta clé API Claude dans les réglages.', needsKey: true });
+    const theme = String(req.body?.theme || '').trim().slice(0, 500);
+    if (!req.file && !theme) return res.status(400).json({ error: 'Choisis un PDF de cours ou écris un thème.' });
+    const clamp = (v, min, max, def) => (Number.isInteger(Number(v)) ? Math.min(max, Math.max(min, Number(v))) : def);
+    const options = {
+      apiKey,
+      theme,
+      pdf: req.file?.buffer || null,
+      count: clamp(req.body?.count, 3, 30, 10),
+      answers: clamp(req.body?.answers, 2, 6, 4),
+      difficulty: ['facile', 'moyen', 'difficile'].includes(req.body?.difficulty) ? req.body.difficulty : 'moyen',
+      multiple: req.body?.multiple === 'true',
+      time: [10, 20, 30, 45, 60].includes(Number(req.body?.time)) ? Number(req.body.time) : 20,
+    };
+    if (generating.has(req.user.id)) return res.status(429).json({ error: 'Une génération est déjà en cours.' });
+    generating.add(req.user.id);
+    try {
+      const generated = await ai.generateQuiz(options);
+      const { quiz } = cleanQuiz(generated);
+      res.json({ quiz: store.quizzes.create(req.user.id, quiz) });
+    } catch (e) {
+      if (e instanceof ai.GenerationError) return res.status(502).json({ error: e.message });
+      console.error('Génération impossible :', e);
+      res.status(500).json({ error: 'La génération a échoué, réessaie.' });
+    } finally {
+      generating.delete(req.user.id);
+    }
   });
 });
 

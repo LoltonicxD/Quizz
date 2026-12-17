@@ -12,19 +12,26 @@
     <div id="brand"></div>
     <div class="right">
       <span id="who" class="muted" style="color:#cfc9f0"></span>
+      <a class="btn small ghost" href="/reglages">Réglages</a>
       <button class="btn small ghost" id="logout">Déconnexion</button>
     </div>
   </header>
   <main class="container">
     <div class="page-head">
       <h1>Mes quiz</h1>
-      <a class="btn primary" href="/editeur">+ Nouveau quiz</a>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn light" href="/generer">✨ Générer avec l'IA</a>
+        <a class="btn primary" href="/editeur">+ Nouveau quiz</a>
+      </div>
     </div>
     <div id="list" class="quiz-grid"></div>
     <div id="empty" class="empty card hidden">
       <h2>Aucun quiz pour l'instant</h2>
       <p class="muted">Crée ton premier quiz : questions, images, plusieurs bonnes réponses… puis lance-le en direct.</p>
-      <a class="btn primary big" href="/editeur">Créer un quiz</a>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <a class="btn primary big" href="/editeur">Créer un quiz</a>
+        <a class="btn light big" href="/generer">✨ Le générer depuis un cours PDF</a>
+      </div>
     </div>
   </main>
   <script src="/js/common.js"></script>

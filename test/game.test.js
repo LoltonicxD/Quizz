@@ -86,7 +86,22 @@ test('partie complète : inscription, quiz, QR, joueurs, podium', async (t) => {
   t.after(() => [alice, bob].forEach((s) => s.close()));
   assert.ok((await emit(alice, 'player:join', { pin: launch.pin, name: 'Alice' })).ok);
   assert.strictEqual((await emit(bob, 'player:join', { pin: launch.pin, name: 'alice' })).error, 'Ce pseudo est déjà pris.');
-  assert.ok((await emit(bob, 'player:join', { pin: launch.pin, name: 'Bob' })).ok);
+  assert.ok((await emit(bob, 'player:join', { pin: launch.pin, name: 'Bob', avatar: { color: 3, hat: 2 } })).ok);
+
+  // Mascottes : l'animateur voit les changements en direct.
+  const changed = once(host, 'game:avatar');
+  assert.ok((await emit(alice, 'player:avatar', { color: 5, hat: 4, face: 99 })).ok);
+  const ev = await changed;
+  assert.strictEqual(ev.avatar.hat, 4);
+  assert.strictEqual(ev.avatar.face, 0, 'valeur hors limites remise à zéro');
+
+  // Génération IA sans clé : message clair.
+  const gen = await call('/api/generate', 'POST', { theme: 'Les volcans' });
+  assert.strictEqual(gen.status, 400);
+  assert.ok(gen.data.needsKey);
+  assert.strictEqual((await call('/api/settings', 'PUT', { apiKey: 'pas-une-cle' })).status, 400);
+  assert.strictEqual((await call('/api/settings', 'PUT', { apiKey: 'sk-ant-api03-abcdefghijklmnop' })).status, 200);
+  assert.strictEqual((await call('/api/settings')).data.keyHint, '…mnop');
 
   // Question 1 : Alice juste, Bob faux.
   let qa = once(alice, 'game:question');
@@ -124,6 +139,7 @@ test('partie complète : inscription, quiz, QR, joueurs, podium', async (t) => {
   host.emit('host:next');
   const { ranking } = await podium;
   assert.strictEqual(ranking.length, 2);
+  assert.strictEqual(ranking.find((p) => p.name === 'Bob').avatar.color, 3);
   assert.ok(ranking[0].score >= ranking[1].score);
   assert.ok((await podA).rank >= 1);
 });

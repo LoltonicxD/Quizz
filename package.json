@@ -21,6 +21,7 @@
   },
   "homepage": "https://github.com/loltonicxd/quizz#readme",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "cookie-session": "^2.1.1",
     "express": "^5.3.0",

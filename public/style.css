@@ -270,3 +270,43 @@ label { font-weight: 700; font-size: 0.9rem; display: block; margin: 14px 0 6px;
   content: '✓'; position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border-radius: 50%;
   background: #fff; color: var(--ink); display: grid; place-items: center; font-size: 1.1rem;
 }
+
+/* ---------- Mascottes ---------- */
+.mascot { display: inline-block; vertical-align: middle; overflow: visible; }
+.boing { animation: boing 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes boing { 0% { transform: scale(0.85, 1.1); } 60% { transform: scale(1.08, 0.94); } 100% { transform: scale(1); } }
+.p-card {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; width: 104px; padding: 8px 4px 10px;
+  border-radius: 16px; background: rgba(255, 255, 255, 0.1); font-weight: 800; cursor: pointer; text-align: center; word-break: break-word;
+}
+.p-card.fresh { animation: chipIn 0.35s ease-out; }
+.p-card.off { opacity: 0.45; }
+.p-card:hover { background: rgba(239, 71, 111, 0.5); }
+.p-card .m { animation: idle 2.4s ease-in-out infinite; }
+.p-card:nth-child(3n) .m { animation-delay: -0.8s; }
+.p-card:nth-child(3n + 1) .m { animation-delay: -1.6s; }
+@keyframes idle { 50% { transform: translateY(-4px); } }
+.who-line { display: inline-flex; align-items: center; gap: 10px; }
+.customizer { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.cz-head { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.cz-head b { font-size: 1.3rem; }
+.cz-head span { opacity: 0.85; }
+.cz-preview { display: grid; place-items: center; }
+.cz-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.cz-tabs button {
+  flex: none; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 800;
+  background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer;
+}
+.cz-tabs button.on { background: var(--accent); color: var(--accent-ink); }
+.cz-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; align-content: start; }
+.cz-opt {
+  border: 3px solid transparent; border-radius: 14px; background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit;
+  padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+}
+.cz-opt small { font-size: 0.7rem; font-weight: 700; line-height: 1.1; }
+.cz-opt.on { border-color: var(--accent); background: rgba(255, 201, 60, 0.18); }
+.swatch { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(0, 0, 0, 0.25); margin: 6px 0; }
+.cz-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cz-wait { display: inline-flex; align-items: center; gap: 8px; opacity: 0.85; font-size: 0.9rem; }
+.spinner.small { width: 18px; height: 18px; border-width: 3px; }
+.step .who .mascot { margin-bottom: 4px; }
