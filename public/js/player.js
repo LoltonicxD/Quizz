@@ -8,6 +8,17 @@ let selected = new Set();
 let timerInt = null;
 
 const storeKey = () => 'eclair:' + pin;
+let avatar = loadAvatar();
+let customizeTab = 'color';
+let avatarTimer = null;
+
+function loadAvatar() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('eclair:avatar'));
+    if (saved) return Mascot.clean(saved);
+  } catch {}
+  return Mascot.random();
+}
 
 function setTop(info) {
   topBar.classList.toggle('hidden', !me);
@@ -59,7 +70,7 @@ function showNameForm(title, error = '') {
     const name = document.getElementById('name').value.trim();
     if (!name) return;
     document.getElementById('go').disabled = true;
-    socket.emit('player:join', { pin, name }, (res) => {
+    socket.emit('player:join', { pin, name, avatar }, (res) => {
       if (res.error) {
         document.getElementById('go').disabled = false;
         document.getElementById('err').textContent = res.error;
@@ -102,6 +113,7 @@ socket.on('connect', () => {
 // ---------- États ----------
 function applyState(s) {
   me = { name: s.name, score: s.score };
+  if (s.avatar) avatar = s.avatar;
   setTop('');
   if (s.state === 'lobby') return showWaiting();
   if (s.state === 'countdown') return screen('<div class="center"><div class="spinner"></div><h2>Prépare-toi…</h2></div>');
@@ -114,14 +126,63 @@ function applyState(s) {
   if (s.state === 'podium') return showPodium({ podium: s.podium, rank: s.rank, score: s.score });
 }
 
+// ---------- Salle d'attente : personnalisation de la mascotte ----------
 function showWaiting() {
   screen(`
-    <div class="center">
-      <div class="result-icon ok">✓</div>
-      <h2 class="result-title">Tu es dans la partie !</h2>
-      <p>Ton pseudo s’affiche sur l’écran.<br/>Le quiz va bientôt commencer…</p>
-      <div class="spinner"></div>
+    <div class="customizer">
+      <div class="cz-head"><b>Tu es dans la partie !</b><span>Habille ta mascotte en attendant les autres 👇</span></div>
+      <div class="cz-preview" id="cz-preview">${Mascot.svg(avatar, 150)}</div>
+      <div class="cz-tabs" id="cz-tabs">${Mascot.KEYS.map((k) => `<button data-tab="${k}" class="${k === customizeTab ? 'on' : ''}">${Mascot.OPTIONS[k].label}</button>`).join('')}</div>
+      <div class="cz-options" id="cz-options"></div>
+      <div class="cz-foot">
+        <button class="btn light" id="cz-random">🎲 Au hasard</button>
+        <span class="cz-wait"><span class="spinner small"></span> Le quiz va bientôt commencer…</span>
+      </div>
     </div>`);
+  renderOptions();
+  document.getElementById('cz-tabs').onclick = (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    customizeTab = b.dataset.tab;
+    document.querySelectorAll('#cz-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    renderOptions();
+  };
+  document.getElementById('cz-options').onclick = (e) => {
+    const b = e.target.closest('[data-v]');
+    if (b) setAvatar({ ...avatar, [customizeTab]: Number(b.dataset.v) });
+  };
+  document.getElementById('cz-random').onclick = () => setAvatar(Mascot.random());
+}
+
+function renderOptions() {
+  const box = document.getElementById('cz-options');
+  if (!box) return;
+  const names = Mascot.OPTIONS[customizeTab].names;
+  box.innerHTML = names
+    .map((name, v) => {
+      const on = avatar[customizeTab] === v ? 'on' : '';
+      const look =
+        customizeTab === 'color'
+          ? `<span class="swatch" style="background:${Mascot.COLORS[v]}"></span>`
+          : Mascot.svg({ ...avatar, [customizeTab]: v }, 54);
+      return `<button class="cz-opt ${on}" data-v="${v}" title="${esc(name)}">${look}<small>${esc(name)}</small></button>`;
+    })
+    .join('');
+}
+
+function setAvatar(next) {
+  avatar = Mascot.clean(next);
+  localStorage.setItem('eclair:avatar', JSON.stringify(avatar));
+  const prev = document.getElementById('cz-preview');
+  if (prev) {
+    prev.innerHTML = Mascot.svg(avatar, 150);
+    prev.classList.remove('boing');
+    void prev.offsetWidth;
+    prev.classList.add('boing');
+  }
+  renderOptions();
+  clearTimeout(avatarTimer);
+  avatarTimer = setTimeout(() => socket.emit('player:avatar', avatar), 120);
 }
 
 socket.on('game:countdown', ({ index, total }) => {
@@ -198,17 +259,19 @@ socket.on('game:result', showResult);
 function showRank({ rank, score }) {
   me.score = score;
   setTop();
-  screen(`<div class="center"><p>Ta position</p><div class="rank-big">${rank}<sup style="font-size:2rem">${rank === 1 ? 'er' : 'e'}</sup></div><div class="pill">${formatPoints(score)} pts</div><p>Regarde l’écran pour le classement</p></div>`);
+  screen(`<div class="center">${Mascot.svg(avatar, 90)}<p>Ta position</p><div class="rank-big">${rank}<sup style="font-size:2rem">${rank === 1 ? 'er' : 'e'}</sup></div><div class="pill">${formatPoints(score)} pts</div><p>Regarde l’écran pour le classement</p></div>`);
 }
 socket.on('game:leaderboard', showRank);
 
-function showPodium({ podium, rank, score }) {
+function showPodium({ podium, rank, score, avatar: a }) {
+  if (a) avatar = a;
   me.score = score;
   setTop('Fin du quiz');
   const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🎉';
   screen(`
     <div class="center">
-      <div style="font-size:5rem">${medal}</div>
+      <div class="cz-preview boing">${Mascot.svg(avatar, 120)}</div>
+      <div style="font-size:3rem;line-height:1">${medal}</div>
       <h2 class="result-title">${rank <= 3 ? 'Sur le podium !' : 'Bien joué !'}</h2>
       <div class="rank-big">${rank}<sup style="font-size:2rem">${rank === 1 ? 'er' : 'e'}</sup></div>
       <div class="pill">${formatPoints(score)} pts</div>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Réglages — Éclair</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div id="brand"></div>
+    <div class="right"><a class="btn small ghost" href="/tableau">Mes quiz</a></div>
+  </header>
+  <main class="container" style="max-width:720px">
+    <h1>Réglages</h1>
+    <section class="card">
+      <h2 style="margin-top:0">Génération de quiz par l'IA</h2>
+      <p>Éclair utilise <b>Claude</b>, l'IA d'Anthropic, pour écrire des QCM à partir d'un cours PDF ou d'un thème. Il faut pour cela une <b>clé API</b> (payante à l'usage : quelques centimes par quiz).</p>
+      <ol>
+        <li>Crée un compte sur <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> et ajoute un peu de crédit (Billing).</li>
+        <li>Va dans <b>API Keys</b> → <b>Create Key</b>, puis copie la clé (elle commence par <code>sk-ant-</code>).</li>
+        <li>Colle-la ci-dessous. Elle reste sur ton ordinateur, dans le dossier de données d'Éclair, et n'est jamais affichée aux joueurs.</li>
+      </ol>
+      <div id="status" class="muted"></div>
+      <form id="form">
+        <label for="key">Clé API Claude</label>
+        <input id="key" type="password" autocomplete="off" placeholder="sk-ant-…" />
+        <div class="error" id="error"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn primary">Enregistrer la clé</button>
+          <button class="btn danger hidden" type="button" id="remove">Supprimer la clé</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script src="/js/common.js"></script>
+  <script>
+    document.getElementById('brand').innerHTML = brandHtml('/tableau');
+    const $ = (id) => document.getElementById(id);
+    async function load() {
+      const s = await api('/api/settings');
+      $('status').innerHTML = s.hasApiKey
+        ? `<span class="badge ok">Clé enregistrée</span> ${esc(s.keyHint || '')}`
+        : '<span class="badge warn">Aucune clé enregistrée</span>';
+      $('remove').classList.toggle('hidden', !s.hasApiKey || s.fromEnv);
+    }
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('error').textContent = '';
+      try {
+        await api('/api/settings', { method: 'PUT', body: { apiKey: $('key').value } });
+        $('key').value = '';
+        toast('Clé enregistrée');
+        await load();
+        if (qs('next')) location.href = qs('next').startsWith('/') ? qs('next') : '/tableau';
+      } catch (err) {
+        $('error').textContent = err.message;
+      }
+    });
+    $('remove').addEventListener('click', async () => {
+      await api('/api/settings', { method: 'PUT', body: { apiKey: '' } });
+      toast('Clé supprimée');
+      load();
+    });
+    load().catch(() => {});
+  </script>
+</body>
+</html>
